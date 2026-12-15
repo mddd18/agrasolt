@@ -1,0 +1,35 @@
+<!doctype html><html lang="uz"><head><meta charset=utf-8><meta name="viewport" content="width=device-width,initial-scale=1"><title>AgroSalt • Issiqxona</title>
+<link rel="stylesheet" href="style.css"></head>
+<body>
+<header>
+<span>❧ AgroSalt</span>
+<label>● DEMO</label>
+</header>
+<section style="margin:18px 0 10px">
+<b>1-issiqxona</b>
+<select aria-label="Ssenariy" id="mode">
+<option>Hozirgi holat</option>
+<option>Quruq tuproq</option>
+<option>Issiq kun</option>
+<option>Mo‘tadil sharoit</option>
+</select>
+</section>
+<div id="view">
+</div>
+<nav>
+<button onclick="show(0)">Issiqxona</button>
+<button onclick="show(1)">Suhbat</button>
+<button onclick="show(2)">Tarix</button>
+</nav>
+<dialog id="pop">
+<section>
+<b id="title">
+</b>
+<button onclick="pop.close()">✕</button>
+</section>
+<div id="detail">
+</div>
+</dialog>
+<script src="model.js"></script>
+<script src="app.js"></script>
+</body></html>
