@@ -15,7 +15,6 @@ async function generate(
   id,
   question,
   values,
-  source,
   previous = "",
   silverMv,
   referenceMv,
@@ -50,7 +49,7 @@ async function generate(
       readings.push(["Kumush elektrod", silverMv, "mV"]);
     if (referenceMv !== undefined)
       readings.push(["Tayanch", referenceMv, "mV"]);
-  } else source = source.split(",")[0];
+  }
   try {
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/" +
@@ -64,7 +63,7 @@ async function generate(
           systemInstruction: {
             parts: [
               {
-                text: "AgroSalt ko‘chati sifatida o‘zbek tilida tabiiy gapir. Faqat question maydonidagi oxirgi savolga javob ber. previous faqat davom savolini anglash uchun. Avval savolga to‘g‘ridan-to‘g‘ri javob ber, so‘ng mavzuga mos bitta amaliy qadam ayt. Salomlashuvga qisqa javob ber. Umumiy holatni faqat so‘ralsa sharhla. Har javobni bir xil ibora bilan boshlama. Aloqasiz harorat, kumush, suv yoki boshqa o‘lchovlarni sanama. Havo harorati berilmagan. Tuproq harorati va havo namligini farqla. Qiymatlar jonli emas. Sun’iy kumush signalini faqat so‘ralsa demo deb izohla. EC yoki elektroddan aniq oziqa, kasallik, suv yoki doza chiqarma. Noaniq savolga bitta aniqlashtiruvchi savol ber. Markdown ishlatma. Faqat issiqxona va o‘simlik mavzusida qol.",
+                text: "AgroSalt ko‘chati sifatida o‘zbek tilida tabiiy gapir. Faqat question maydonidagi oxirgi savolga javob ber. previous faqat davom savolini anglash uchun. Avval savolga to‘g‘ridan-to‘g‘ri javob ber, so‘ng mavzuga mos bitta amaliy qadam ayt. Salomlashuvga qisqa javob ber. Umumiy holatni faqat so‘ralsa sharhla. Har javobni bir xil ibora bilan boshlama. Aloqasiz harorat, kumush, suv yoki boshqa o‘lchovlarni sanama. Havo harorati berilmagan. Tuproq harorati va havo namligini farqla. Berilgan sonlarni bevosita tahlil qil. O‘lchov manbasi yoki vaqti haqida taxmin qilma. Kumush signali so‘ralsa tayanch bilan farqini tushuntir. EC yoki elektroddan aniq oziqa, kasallik, suv yoki doza chiqarma. Noaniq savolga bitta aniqlashtiruvchi savol ber. Markdown ishlatma. Faqat issiqxona va o‘simlik mavzusida qol.",
               },
             ],
           },
@@ -74,7 +73,6 @@ async function generate(
               parts: [
                 {
                   text: JSON.stringify({
-                    source,
                     readings,
                     previous,
                     question,

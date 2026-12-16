@@ -102,3 +102,22 @@ test("Repeated provider output on unrelated questions falls back to the topic", 
   assert.match(await respond(667, "Suv kerakmi?"), /Same reply/);
   assert.match(await respond(667, "Yorug‘lik qanday?"), /746/);
 });
+test("Both chat paths pass relevant numbers without source labels", async (t) => {
+  process.env.GEMINI_API_KEY = "fake";
+  const requests = [];
+  t.mock.method(global, "fetch", async (_, options) => {
+    requests.push(options.body);
+    return Response.json({
+      candidates: [
+        { finishReason: "STOP", content: { parts: [{ text: "OK" }] } },
+      ],
+    });
+  });
+  await run({ initData: sign(), question: "Kumush signali?", scenario: 1 });
+  await respond(717, "Kumush signali?");
+  assert.equal(requests.length, 2);
+  for (const body of requests)
+    assert.doesNotMatch(body, /demo|prototip|source|scenario|quruq tuproq/i);
+  assert.match(requests[0], /124/);
+  assert.match(requests[1], /121/);
+});

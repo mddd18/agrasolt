@@ -33,7 +33,6 @@ async function respond(id, text) {
     id,
     q,
     prototype.values,
-    "Prototip, kumush signali va tayanch sun’iy demo",
     previous,
     prototype.silverMv,
     prototype.referenceMv,

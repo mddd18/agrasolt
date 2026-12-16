@@ -70,11 +70,6 @@ module.exports = async function handler(req, res) {
     id,
     question,
     reading.values,
-    scenario < 0
-      ? "Fayldan olingan o‘lchov"
-      : scenario === 0
-        ? "Prototip, kumush signali va tayanch sun’iy demo"
-        : "Demo",
     previous,
     reading.silverMv,
     reading.referenceMv,
