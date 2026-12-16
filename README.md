@@ -28,5 +28,14 @@ Asosiy kartada import qilingan tavsiya o‘z holicha ko‘rinadi. Suhbat tayyor 
 - Vercel uchun loyiha ildizini tanlang. `vercel.json` statik fayllarni `docs` ichidan beradi. GitHub Pages uchun `main` va `/docs` ni tanlang.
 - Telegramda [BotFather](https://t.me/BotFather) orqali botning Menu Button maydoniga joylangan saytning HTTPS manzilini kiriting.
 - Alohida Telegram chat botini ishga tushirish uchun Node.js 22+ kerak. Loyiha ildizida mahalliy `.env` fayliga BOT_TOKEN va APP_URL qiymatlarini alohida satrlarda yozing. Tokenni GitHub’ga yuklamang. `npm start` bilan jarayonni ishga tushiring.
-- Chat botining avvalgi namoyish ma’lumotlari `docs/model.js` ichida. Mini App alohida `docs/readings.js` modulidan foydalanadi. Brauzerdagi tanlov yoki import botga uzatilmaydi.
-- `npm test` ikkala modulni tokensiz tekshiradi.
+- Chat bot va Mini App bir xil prototip ma’lumotlaridan boshlaydi. Mini App tanlovi va importi alohida Telegram chatiga uzatilmaydi.
+- Tekshiruv uchun Node.js 22+ da `npm test` ni ishga tushiring. Testlar sun’iy javoblardan foydalanadi.
+
+## Gemini yordamchisi
+
+1. [Google AI Studio](https://aistudio.google.com/apikey) orqali kalit yarating. Loyiha kvotalari va xarajatlarni kuzating.
+2. Vercel → Settings → Environment Variables ichida Production uchun `GEMINI_API_KEY` va aynan shu botning `BOT_TOKEN` qiymatlarini maxfiy saqlang. Kerak bo‘lsa `GEMINI_MODEL` orqali standart gemini-3.1-flash-lite modelini almashtiring. Redeploy qiling. Kalitlarni docs, GitHub yoki chatga yozmang.
+3. BotFather Menu Button manzilini Vercel’dagi HTTPS saytga sozlang. Telegram menyusidan kirib, Suhbat ichida Gemini’ni yoqing. Telegram sessiyasi 1 soatdan oshsa qayta oching. Oddiy brauzer, GitHub Pages va eski reply keyboard orqali Telegram tasdig‘i bo‘lmasa tayyor javoblar ishlaydi.
+4. Alohida Node.js bot jarayonining muhitiga ham `GEMINI_API_KEY` ni kiriting. Yangilangan kod bilan botni qayta ishga tushiring. Telegramda /ai buyrug‘i ma’lumot beradi, /ai Pomidorga suv kerakmi? savol yuboradi. Vercel faqat veb-ilova va /api/chat xizmatini ishlatadi.
+
+Gemini tanlansa Google’ga savol, oltita o‘lchov, manba turi va Mini App’da oldingi Gemini savoli yuboriladi. Telegram imzosi serverda tekshiriladi. Profil va kundalik Google’ga yuborilmaydi. Bir jarayonda daqiqasiga foydalanuvchi uchun 6 ta, umumiy 60 ta so‘rov chegarasi bor. Bir nechta server nusxasi bo‘lsa bu global limit emas. Gemini jamoaning sensor modelidan alohida, natijalari maslahat uchun.

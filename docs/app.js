@@ -36,6 +36,7 @@ function connect() {
   tg = window.Telegram?.WebApp;
   if (!tg?.initData) return;
   tg.ready();
+  checkAI();
   tg.expand();
   tg.BackButton?.onClick(() => (modal.open ? modal.close() : go(0)));
   back();
@@ -86,14 +87,15 @@ $("#source").onclick = () => {
 function select(r) {
   record = r;
   thread = [];
+  useAI = false;
   metric = summary(r)[2];
   modal.close();
   go(0);
 }
 function home() {
   const [title, msg] = summary(record);
-  return `<section class="hero"><div class="eyebrow">O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><button class="primary" data-page="1">${icon("chat")} Suhbatlashish</button></section>
- <div class="row"><h2>O‘lchovlar</h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
+  return `<section class="hero"><div class="eyebrow"><i></i> O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><button class="primary" data-page="1">${icon("chat")} Suhbatlashish ${icon("arrow")}</button></section>
+ <div class="row"><h2>O‘lchovlar <sup>6</sup></h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
  <div class="grid">${metrics.map(([name, unit, id], i) => `<button data-metric="${i}" class="tile t${i}"><span class="symbol">${icon(id)}</span><span class="arrow">${icon("arrow")}</span><span class="name">${name}</span><strong>${String(record.values[i]).replace(".", ",")} <em>${unit}</em></strong></button>`).join("")}</div>
  <small>${record.note} ${record.message ? "" : "Tavsiyalar namunaviy."}</small>`;
 }
@@ -114,7 +116,39 @@ function analysis() {
   return `<h1>Tahlil</h1><select aria-label="Ko‘rsatkich">${metrics.map(([name], i) => `<option ${metric === i ? "selected" : ""}>${name}</option>`).join("")}</select><section class="box"><h2>${display(record, metric)}</h2>${chart()}<hr><h3>Tekshirish uchun</h3><p>${metrics[metric][3]}</p></section><small>${record.note}</small><button class="dark" id="export">6 ta o‘lchovni CSV qilib olish</button>`;
 }
 function chat() {
-  return `<h1>Ko‘chat bilan suhbat</h1><small>${record.label} · O‘lchovlar bo‘yicha tayyor javoblar</small><div id="log" aria-live="polite"></div><div class="chips">${["Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
+  return `<h1>Ko‘chat bilan suhbat</h1><div id="mode"></div><div id="log" aria-live="polite"></div><div class="chips">${["Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
+}
+let aiReady = false,
+  useAI = false;
+async function requestAI(data) {
+  const res = await fetch("/api/chat", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ ...data, initData: tg.initData }),
+    signal: AbortSignal.timeout(15000),
+  });
+  if (!res.ok) throw Error("unavailable");
+  return res.json();
+}
+async function checkAI() {
+  try {
+    aiReady = (await requestAI({})).available === true;
+  } catch {
+    aiReady = false;
+  }
+  if (active === 1) showMode();
+}
+function showMode() {
+  const slot = $("#mode");
+  slot.innerHTML = aiReady
+    ? '<label><input type="checkbox" id="ai"> ✦ Gemini</label><small>Yoqilganda savol, avvalgi Gemini savoli va 6 ta o‘lchov Google’ga yuboriladi. Shaxsiy ma’lumot kiritmang.</small>'
+    : "<small>" + record.label + " · Tayyor javoblar</small>";
+  if (aiReady) {
+    $("#ai").checked = useAI;
+    $("#ai").onchange = (e) => {
+      useAI = e.target.checked;
+    };
+  }
 }
 function messages() {
   const log = $("#log");
@@ -124,17 +158,49 @@ function messages() {
     "</p>" +
     thread
       .map(
-        ([q, a]) => '<p class="mine">' + safe(q) + "</p><p>" + safe(a) + "</p>",
+        ([q, a, label]) =>
+          '<p class="mine">' +
+          safe(q) +
+          "</p><p><b>" +
+          label +
+          "</b>" +
+          safe(a) +
+          "</p>",
       )
       .join("");
   log.scrollTop = log.scrollHeight;
 }
-function ask(q) {
-  if (!q.trim()) return;
-  thread.push([q, reply(q, record)]);
+async function ask(q) {
+  if (!q.trim() || thread.at(-1)?.[2] === "Kutilmoqda") return;
+  const ai = aiReady && useAI;
+  const last = thread.at(-1);
+  const row = [
+    q,
+    ai ? "Javob tayyorlanmoqda…" : reply(q, record),
+    ai ? "Kutilmoqda" : "Tayyor javob",
+  ];
+  thread.push(row);
   thread = thread.slice(-30);
   messages();
   $("form input").value = "";
+  if (!ai) return;
+  const r = record,
+    scenario = scenarios.indexOf(r);
+  try {
+    const { answer } = await requestAI({
+      question: q,
+      previous: last?.[2] === "✦ Gemini" ? last[0] : "",
+      scenario,
+      values: scenario === -1 ? r.values : undefined,
+    });
+    if (!answer) throw Error();
+    row[1] = answer;
+    row[2] = "✦ Gemini";
+  } catch {
+    row[1] = reply(q, r);
+    row[2] = "Gemini mavjud emas · Tayyor javob";
+  }
+  if (active === 1 && thread.includes(row)) messages();
 }
 let entries = [];
 try {
@@ -192,6 +258,7 @@ function go(i) {
     icon("down");
   view.innerHTML = [home, chat, analysis, journal][i]();
   if (i === 1) {
+    showMode();
     messages();
     $("form").onsubmit = (e) => {
       e.preventDefault();
