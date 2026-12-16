@@ -36,7 +36,7 @@ function connect() {
   tg = window.Telegram?.WebApp;
   if (!tg?.initData) return;
   tg.ready();
-  checkAI();
+  if (active === 1) showMode();
   tg.expand();
   tg.BackButton?.onClick(() => (modal.open ? modal.close() : go(0)));
   back();
@@ -87,7 +87,7 @@ $("#source").onclick = () => {
 function select(r) {
   record = r;
   thread = [];
-  useAI = false;
+
   metric = summary(r)[2];
   modal.close();
   go(0);
@@ -118,8 +118,7 @@ function analysis() {
 function chat() {
   return `<h1>Ko‘chat bilan suhbat</h1><div id="mode"></div><div id="log" aria-live="polite"></div><div class="chips">${["Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
 }
-let aiReady = false,
-  useAI = false;
+
 async function requestAI(data) {
   const res = await fetch("/api/chat", {
     method: "POST",
@@ -130,25 +129,11 @@ async function requestAI(data) {
   if (!res.ok) throw Error("unavailable");
   return res.json();
 }
-async function checkAI() {
-  try {
-    aiReady = (await requestAI({})).available === true;
-  } catch {
-    aiReady = false;
-  }
-  if (active === 1) showMode();
-}
 function showMode() {
-  const slot = $("#mode");
-  slot.innerHTML = aiReady
-    ? '<label><input type="checkbox" id="ai"> ✦ Gemini</label><small>Yoqilganda savol, avvalgi Gemini savoli va 6 ta o‘lchov Google’ga yuboriladi. Shaxsiy ma’lumot kiritmang.</small>'
-    : "<small>" + record.label + " · Tayyor javoblar</small>";
-  if (aiReady) {
-    $("#ai").checked = useAI;
-    $("#ai").onchange = (e) => {
-      useAI = e.target.checked;
-    };
-  }
+  const note = tg?.initData
+    ? "Savol, oldingi savol va 6 ta o‘lchov Google’ga yuboriladi. Shaxsiy ma’lumot kiritmang."
+    : "Tayyor javoblar";
+  $("#mode").innerHTML = "<small>" + record.label + " · " + note + "</small>";
 }
 function messages() {
   const log = $("#log");
@@ -172,7 +157,7 @@ function messages() {
 }
 async function ask(q) {
   if (!q.trim() || thread.at(-1)?.[2] === "Kutilmoqda") return;
-  const ai = aiReady && useAI;
+  const ai = Boolean(tg?.initData);
   const last = thread.at(-1);
   const row = [
     q,
@@ -189,16 +174,16 @@ async function ask(q) {
   try {
     const { answer } = await requestAI({
       question: q,
-      previous: last?.[2] === "✦ Gemini" ? last[0] : "",
+      previous: last?.[2] === "AgroSalt" ? last[0] : "",
       scenario,
       values: scenario === -1 ? r.values : undefined,
     });
     if (!answer) throw Error();
     row[1] = answer;
-    row[2] = "✦ Gemini";
+    row[2] = "AgroSalt";
   } catch {
     row[1] = reply(q, r);
-    row[2] = "Gemini mavjud emas · Tayyor javob";
+    row[2] = "Aloqa vaqtincha uzildi · Tayyor javob";
   }
   if (active === 1 && thread.includes(row)) messages();
 }

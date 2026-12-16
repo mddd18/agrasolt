@@ -71,7 +71,7 @@ test("Only readings and question reach Gemini", async (t) => {
   assert.equal(r.data.answer, "Test answer");
   assert.match(body, /663/);
   assert.doesNotMatch(body, /secretNote|HiddenName|fake-key|testtoken/);
-  assert.match(await respond(9, "/ai suv?"), /Test answer/);
+  assert.match(await respond(9, "suv?"), /Test answer/);
 });
 test("Fallback for unavailable API and missing key", async (t) => {
   t.mock.method(

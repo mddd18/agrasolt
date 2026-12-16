@@ -1,22 +1,16 @@
 const { generate } = require("./gemini");
 const { scenarios, reply } = require("../docs/readings");
 const prototype = scenarios[0];
+const notice = "Savolingiz va 6 ta prototip o‘lchovi Google’ga yuboriladi. Shaxsiy ma’lumot kiritmang.";
 async function respond(id, text) {
   if (text.startsWith("/start"))
-    return (
-      "🌱 AgroSalt · Prototip\n" +
-      reply("hisobot", prototype) +
-      "\n\nGemini uchun /ai tugmasini bosing. O‘lchovlar jonli emas."
-    );
-  if (/^\/ai(\s|$)/i.test(text)) {
-    const q = text.slice(3).trim();
-    if (!q)
-      return "Savolingiz va 6 ta prototip o‘lchovi Google Gemini’ga yuboriladi. Shaxsiy ma’lumot yozmang.\n\nMasalan, /ai Pomidorimga hozir suv kerakmi?";
-    if (q.length > 240) return "Savolni 240 belgigacha qisqartiring.";
-    const answer = await generate(id, q, prototype.values, "Prototip");
-    if (answer) return "✦ Gemini · Prototip\n" + answer;
-    return "Gemini hozir mavjud emas. Tayyor javob\n" + reply(q, prototype);
-  }
-  return "🌱 Prototip · Tayyor javob\n" + reply(text, prototype);
+    return "🌱 AgroSalt · Prototip\n" + reply("hisobot", prototype) +
+      "\n\nO‘lchovlar jonli emas. Savolingizni yozing. " + notice;
+  const q = text.replace(/^\/ai(?:\s+|$)/i, "").trim();
+  if (!q) return notice + "\nMasalan, pomidorimga suv kerakmi?";
+  if (q.length > 240) return "Savolni 240 belgigacha qisqartiring.";
+  const answer = await generate(id, q, prototype.values, "Prototip");
+  if (answer) return "🌱 AgroSalt · Prototip\n" + answer;
+  return "🌱 Prototip · Tayyor javob\n" + reply(q, prototype);
 }
 module.exports = { respond };
