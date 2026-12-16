@@ -703,3 +703,157 @@ nav [aria-current] {
 #rootSignal > svg {
   margin-left: auto;
 }
+/* Keep the menu outside the scrollable viewport. */
+body {
+  height: 100vh;
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-block: calc(10px + env(safe-area-inset-top))
+    calc(8px + env(safe-area-inset-bottom));
+}
+header {
+  flex: none;
+  margin-bottom: 10px;
+}
+main#view {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-width: thin;
+  width: 100%;
+  padding-bottom: 12px;
+  scroll-padding: 10px;
+}
+nav {
+  position: static;
+  transform: none;
+  margin: 6px auto 0;
+  flex: none;
+  width: min(100%, 550px);
+  padding: 5px;
+  box-shadow: 0 4px 14px #103c3920;
+}
+nav button {
+  padding: 6px 0;
+}
+.actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 16px;
+}
+.actions .primary {
+  margin: 0;
+}
+#speakHome {
+  display: grid;
+  place-items: center;
+  width: 43px;
+  height: 43px;
+  background: #153f39;
+  color: white;
+  border: 1px solid #ffffff80;
+  border-radius: 50%;
+}
+.tile.attention {
+  border: 1px solid #dfae64;
+  background: #fffbf2;
+}
+.tile.attention .arrow {
+  color: #a15a08;
+}
+.tile.attention .name:before {
+  content: "";
+  display: inline-block;
+  background: #bf7417;
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  margin-right: 5px;
+}
+.hero h1,
+.hero p {
+  max-width: 63%;
+}
+.hero {
+  background-size:
+    min(37%, 220px) auto,
+    cover,
+    cover;
+}
+@media (max-width: 679px) {
+  .hero {
+    padding: 17px 16px;
+    border-radius: 21px;
+  }
+  .hero h1 {
+    font-size: 22px;
+    margin: 10px 0 6px;
+  }
+  .hero p {
+    font-size: 13px;
+  }
+  .actions .primary {
+    font-size: 13px;
+    padding: 10px 12px;
+  }
+  .row {
+    margin: 9px 0 5px;
+  }
+  .grid {
+    gap: 8px;
+  }
+  .grid .tile {
+    padding: 11px 10px;
+    border-radius: 15px;
+  }
+  .grid .symbol {
+    width: 28px;
+    height: 28px;
+    position: absolute;
+    top: 10px;
+    left: 9px;
+  }
+  .grid .symbol svg {
+    width: 17px;
+  }
+  .grid .name {
+    display: flex;
+    align-items: center;
+    min-height: 28px;
+    margin: 0 0 6px 34px;
+    font-size: 12px;
+    line-height: 1.12;
+    overflow-wrap: anywhere;
+  }
+  .grid strong {
+    font-size: 23px;
+  }
+  .grid .arrow {
+    right: 9px;
+    top: auto;
+    bottom: 12px;
+  }
+  #rootSignal {
+    margin-top: 8px;
+    padding: 11px;
+  }
+}
+@media (max-width: 365px) {
+  .grid .arrow {
+    display: none;
+  }
+  .hero {
+    padding: 15px 12px;
+  }
+  .actions {
+    gap: 5px;
+  }
+  .hero h1 {
+    font-size: 20px;
+  }
+  .grid .name {
+    font-size: 11px;
+  }
+}

@@ -88,16 +88,16 @@ function select(r) {
   record = r;
   thread = [];
 
-  metric = summary(r)[2];
+  metric = summary(r)[2] ?? 0;
   modal.close();
   go(0);
 }
 function home() {
   const [title, msg] = summary(record);
-  return `<section class="hero"><div class="eyebrow"><i></i> O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><button class="primary" data-page="1">${icon("chat")} Suhbatlashish ${icon("arrow")}</button></section>
- <div class="row"><h2>O‘lchovlar <sup>6</sup></h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
- <div class="grid">${metrics.map(([name, unit, id], i) => `<button data-metric="${i}" class="tile t${i}"><span class="symbol">${icon(id)}</span><span class="arrow">${icon("arrow")}</span><span class="name">${name}</span><strong>${String(record.values[i]).replace(".", ",")} <em>${unit}</em></strong></button>`).join("")}</div>
- <button id="rootSignal" class="tile"><span class="symbol">${icon("bolt")}</span><span>Kumush elektrod · ${record.label}<b>${signal(record)}</b></span>${icon("arrow")}</button>
+  return `<section class="hero"><div class="eyebrow"><i></i> O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><div class="actions"><button class="primary" data-page="1">${icon("chat")} Suhbatlashish</button><button id="speakHome" aria-label="O‘simlikni tinglash"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8q4 4 0 8M19 5q7 7 0 14"/></svg></button></div></section>
+ <div class="row"><h2>O‘lchovlar</h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
+ <div class="grid">${metrics.map(([name, unit, id], i) => `<button data-metric="${i}" class="tile t${i} ${!record.message && (i === summary(record)[2] || (i === 5 && record.values[5] < 45)) ? "attention" : ""}"><span class="symbol">${icon(id)}</span><span class="arrow">${icon("arrow")}</span><span class="name">${name}</span><strong>${String(record.values[i]).replace(".", ",")} <em>${unit}</em></strong></button>`).join("")}</div>
+ <button id="rootSignal" class="tile"><span class="symbol">${icon("bolt")}</span><span>Kumush elektrod · ${record.message ? "Hisobot" : "Demo"}<b>${signal(record)}</b></span>${icon("arrow")}</button>
  <small>${record.note} ${record.message ? "" : "Tavsiyalar namunaviy."}</small>`;
 }
 function chart() {
@@ -134,7 +134,7 @@ function messages() {
   const log = $("#log");
   log.innerHTML =
     "<p>" +
-    safe(summary(record)[1]) +
+    safe(greeting(record)) +
     "</p>" +
     thread
       .map(
@@ -159,27 +159,32 @@ function messages() {
       log.after(listen);
     }
     listen.disabled = thread.at(-1)?.[2] === "Kutilmoqda";
-    listen.onclick = () => {
-      const synth = window.speechSynthesis;
-      if (synth.speaking) {
-        synth.cancel();
-        listen.textContent = "▷ Javobni tinglash";
-        return;
-      }
-      const voice = synth.getVoices().find((v) => /^uz(-|$)/i.test(v.lang));
-      if (!voice) return notify("Qurilmada o‘zbekcha ovoz topilmadi.");
-      const speech = new SpeechSynthesisUtterance(
-        thread.at(-1)?.[1] || summary(record)[1],
-      );
-      speech.voice = voice;
-      speech.lang = voice.lang;
-      speech.onend = speech.onerror = () =>
-        (listen.textContent = "▷ Javobni tinglash");
-      listen.textContent = "■ To‘xtatish";
-      synth.speak(speech);
-    };
+    setupSpeech(listen, thread.at(-1)?.[1] || greeting(record));
   }
 }
+function setupSpeech(listen, text) {
+  const original = listen.dataset.original || listen.innerHTML;
+  listen.dataset.original = original;
+  listen.onclick = () => {
+    if (!window.speechSynthesis || !window.SpeechSynthesisUtterance)
+      return notify("Ovozli o‘qish bu qurilmada mavjud emas.");
+    const synth = window.speechSynthesis;
+    if (synth.speaking) {
+      synth.cancel();
+      listen.innerHTML = original;
+      return;
+    }
+    const voice = synth.getVoices().find((v) => /^uz(-|$)/i.test(v.lang));
+    if (!voice) return notify("Qurilmada o‘zbekcha ovoz topilmadi.");
+    const speech = new SpeechSynthesisUtterance(text);
+    speech.voice = voice;
+    speech.lang = voice.lang;
+    speech.onend = speech.onerror = () => (listen.innerHTML = original);
+    listen.textContent = listen.id === "speakHome" ? "■" : "■ To‘xtatish";
+    synth.speak(speech);
+  };
+}
+
 async function ask(q) {
   if (!q.trim() || thread.at(-1)?.[2] === "Kutilmoqda") return;
   const ai = Boolean(tg?.initData);
@@ -244,10 +249,22 @@ function download() {
   );
   if (record.silverMv !== undefined)
     rows.push(
-      ["Kumush elektrod", record.silverMv, "mV", record.label].join(";"),
+      [
+        record.message ? "Kumush elektrod" : "Kumush elektrod (demo)",
+        record.silverMv,
+        "mV",
+        record.label,
+      ].join(";"),
     );
   if (record.referenceMv !== undefined)
-    rows.push(["Tayanch", record.referenceMv, "mV", record.label].join(";"));
+    rows.push(
+      [
+        record.message ? "Tayanch" : "Tayanch (demo)",
+        record.referenceMv,
+        "mV",
+        record.label,
+      ].join(";"),
+    );
   const url = URL.createObjectURL(
     new Blob(
       ["\uFEFFKo‘rsatkich;Qiymat;Birlik;Manba\r\n" + rows.join("\r\n")],
@@ -263,7 +280,7 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function go(i) {
-  if (active === 1) window.speechSynthesis?.cancel();
+  window.speechSynthesis?.cancel();
   active = i;
   $("nav").innerHTML = pages
     .map(
@@ -276,6 +293,7 @@ function go(i) {
     record.label +
     icon("down");
   view.innerHTML = [home, chat, analysis, journal][i]();
+  if (i === 0) setupSpeech($("#speakHome"), greeting(record));
   if (i === 0)
     $("#rootSignal").onclick = () =>
       panel(
@@ -308,13 +326,18 @@ function go(i) {
           note: $("form input").value.trim() || "O‘lchovlar",
           lines: metrics
             .map((_, j) => display(record, j))
-            .concat("Kumush elektrod — " + signal(record)),
+            .concat(
+              "Kumush elektrod" +
+                (record.message ? "" : " (demo)") +
+                " — " +
+                signal(record),
+            ),
         },
         ...entries,
       ]);
     };
   back();
-  window.scrollTo(0, 0);
+  view.scrollTop = 0;
 }
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");

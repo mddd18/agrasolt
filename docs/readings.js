@@ -35,6 +35,8 @@ const metrics = [
 const scenarios = [
   {
     label: "Prototip",
+    silverMv: 121,
+    referenceMv: 118,
     values: [71, 7.6, 6, 663, 746, 40],
     note: "AgroSalt taqdimotidagi bir martalik o‘lchov. Jonli aloqa yo‘q.",
   },
@@ -47,11 +49,15 @@ const scenarios = [
   },
   {
     label: "Quruq havo",
+    silverMv: 116,
+    referenceMv: 118,
     values: [60, 22, 5.9, 680, 11200, 29],
     note: "Havo va tuproq namligini farqlash mashqi.",
   },
   {
     label: "Mo‘tadil sharoit",
+    silverMv: 118,
+    referenceMv: 118,
     values: [62, 21, 6.1, 650, 12600, 65],
     note: "O‘lchovlarni solishtirish mashqi.",
   },
@@ -93,31 +99,48 @@ function readReport(raw) {
 }
 function summary(r) {
   if (r.message) return ["Model tavsiyasi", r.message, 0];
-  if (r === scenarios[0])
+  const [soil, temp, , , , air] = r.values;
+  if (temp < 12)
     return [
-      "Tuprog‘im 7,6 °C",
-      "Ildizim yonidagi haroratni yana bir marta o‘lchab ko‘ring.",
+      "Ildizim sovqotyapti",
+      "Tuprog‘im " +
+        String(temp).replace(".", ",") +
+        " °C. Havo ham quruq (" +
+        air +
+        "%). Avval ildizim yonidagi haroratni qayta o‘lchang.",
       1,
     ];
-  if (r.values[0] < 35)
+  if (soil < 35)
     return [
-      "Tuprog‘im quruq",
-      "Namlik " +
-        r.values[0] +
-        "%. Sug‘orishdan oldin ildizim atrofini tekshiring.",
+      "Menga suv kerak bo‘lishi mumkin",
+      "Tuprog‘im namligi " +
+        soil +
+        "%. Ildizim atrofini tekshiring. Quruq bo‘lsa, sug‘orish tizimini ko‘ring.",
       0,
     ];
-  if (r.values[5] < 45)
+  if (air < 45)
     return [
-      "Havo quruq",
-      "Namlik " + r.values[5] + "%. Barglarim yonida qayta o‘lchab ko‘ring.",
+      "Atrofimdagi havo quruq",
+      "Havo namligi " +
+        air +
+        "%, tuprog‘imniki " +
+        soil +
+        "%. Avval barglarim yonida namlikni qayta o‘lchang.",
       5,
     ];
   return [
-    "Namlik barqaror",
-    "Demo bo‘yicha tuproq va havo namligi quyi chegaradan yuqori.",
-    0,
+    "Men yaxshiman!",
+    "Tuprog‘im namligi " +
+      soil +
+      "%, harorati " +
+      temp +
+      " °C. Hozircha muammo sezmadim. Odatdagi kuzatuvni davom ettiring.",
+    null,
   ];
+}
+function greeting(r) {
+  const [title, detail] = summary(r);
+  return title + (title.endsWith("!") ? " " : ". ") + detail;
 }
 function series(r, i) {
   if (!scenarios.slice(1).includes(r)) return [];
@@ -155,7 +178,9 @@ function rootAdvice(r) {
   const info =
     r.silverMv === undefined
       ? "Ildizimdan hali signal kelmadi. Kumush elektrod ulanishini tekshiring."
-      : "Ildizimdagi kumush elektrod " +
+      : (scenarios.includes(r)
+          ? "Ildizimdagi kumush elektrodning demo signali "
+          : "Ildizimdagi kumush elektrod signali ") +
         signal(r) +
         ". " +
         (r.referenceMv === undefined
@@ -172,10 +197,15 @@ function reply(q, r) {
   if (/holat|hisobot|hamma/.test(input))
     return (
       metrics.map((_, i) => display(r, i)).join("\n") +
-      (r.silverMv === undefined ? "" : "\nKumush elektrod — " + signal(r))
+      (r.silverMv === undefined
+        ? ""
+        : "\nKumush elektrod" +
+          (scenarios.includes(r) ? " (demo)" : "") +
+          " — " +
+          signal(r))
     );
   if (/model|tavsiya|nima kerak|nima qil|qanday|salom/.test(input))
-    return summary(r).slice(0, 2).join(". ");
+    return greeting(r);
   const i = [
     /suv|sug|tuproq nam/,
     /harorat|issiq|sovuq|temp/,
@@ -190,6 +220,7 @@ function reply(q, r) {
 }
 if (typeof module !== "undefined")
   module.exports = {
+    greeting,
     metrics,
     scenarios,
     readReport,

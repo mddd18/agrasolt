@@ -44,4 +44,6 @@ Telegramda savol yozilganda Google’ga savol, oltita o‘lchov, manba turi va M
 
 JSON hisobotining asosiy obyektiga ixtiyoriy `silverMv` va `referenceMv` sonlarini millivoltda qo‘shish mumkin. Ikkinchisi bir xil sharoitda olingan tayanch qiymat. Asosiy oltita qiymatning tartibi o‘zgarmaydi. Farq o‘lchovdan tayanchni ayirish orqali hisoblanadi. Demo uchun **Quruq tuproq** ni tanlang. Bu rejimdagi 124 mV va 118 mV sun’iy qiymatlar. Kalibrlashsiz signal suv yoki oziqa ehtiyojini aniqlamaydi.
 
-Mini App savol bilan birga mavjud signal va tayanchni ham yuboradi. Mustaqil botda faqat taqdimot o‘lchovlari bor. Ovozli o‘qish uchun qurilmada o‘zbekcha nutq sintezi kerak.
+Mini App savol bilan birga mavjud signal va tayanchni ham yuboradi. Botda taqdimot o‘lchovlari va alohida belgilangan sun’iy elektrod qiymati ko‘rsatiladi. Ovozli o‘qish uchun qurilmada o‘zbekcha nutq sintezi kerak.
+
+Bosh ekran va suhbat ochilganda o‘simlik holatini darhol aytadi. Demo signal va 118 mV tayanch qiymati namoyish uchun. Prototipda 121 mV, quruq tuproqda 124 mV, quruq havoda 116 mV, mo‘tadil sharoitda 118 mV ko‘rsatiladi. Fayldan yuklangan ma’lumotlarda signal bo‘lmasa sun’iy qiymat qo‘shilmaydi. Demo ogohlantirishlari tuproq harorati 12 °C, tuproq namligi 35% yoki havo namligi 45% dan past bo‘lgan ssenariylar uchun. Bular ekinlar uchun universal chegaralar emas.

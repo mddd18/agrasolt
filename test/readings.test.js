@@ -53,3 +53,13 @@ test("Silver readings remain optional and require numeric input", () => {
   assert.throws(() => parse({ silverMv: "124" }));
   assert.throws(() => parse({ referenceMv: 10 }));
 });
+test("Plant announces the matching issue or a healthy demo", () => {
+  const { greeting, signal } = require("../docs/readings");
+  [/Ildizim/, /suv kerak/, /havo quruq/, /Men yaxshiman/].forEach(
+    (expected, i) => {
+      assert.match(greeting(scenarios[i]), expected);
+      assert.match(signal(scenarios[i]), /mV/);
+    },
+  );
+  assert.equal(signal(readReport(JSON.stringify(example))), "Signal olinmagan");
+});
