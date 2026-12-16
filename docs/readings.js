@@ -1,0 +1,152 @@
+// Order: soil moisture, soil temperature, pH, EC, light, air humidity.
+const metrics = [
+  [
+    "Tuproq namligi",
+    "%",
+    "drop",
+    "Ildiz atrofidagi namlikni yana bir nuqtada tekshiring.",
+  ],
+  [
+    "Tuproq harorati",
+    "°C",
+    "temp",
+    "Datchik chuqurligini tekshirib, o‘lchovni takrorlang.",
+  ],
+  ["Tuproq pH", "", "flask", "pH datchigi kalibrlanganini tekshiring."],
+  [
+    "Elektr o‘tkazuvchanlik",
+    "µS/cm",
+    "bolt",
+    "EC ni qayta o‘lchang. EC alohida oziqa yetishmasligini ko‘rsatmaydi.",
+  ],
+  [
+    "Yorug‘lik",
+    "lx",
+    "sun",
+    "Datchik soyada qolmaganini va o‘lchov vaqtini tekshiring.",
+  ],
+  [
+    "Havo namligi",
+    "%",
+    "wind",
+    "Namlikni barglar balandligida qayta o‘lchang.",
+  ],
+];
+const scenarios = [
+  {
+    label: "Prototip",
+    values: [71, 7.6, 6, 663, 746, 40],
+    note: "AgroSalt taqdimotidagi bir martalik o‘lchov. Jonli aloqa yo‘q.",
+  },
+  {
+    label: "Quruq tuproq",
+    values: [24, 20, 6.1, 710, 8300, 55],
+    note: "Sug‘orishdan oldin ildiz atrofini tekshirish mashqi.",
+  },
+  {
+    label: "Quruq havo",
+    values: [60, 22, 5.9, 680, 11200, 29],
+    note: "Havo va tuproq namligini farqlash mashqi.",
+  },
+  {
+    label: "Mo‘tadil sharoit",
+    values: [62, 21, 6.1, 650, 12600, 65],
+    note: "O‘lchovlarni solishtirish mashqi.",
+  },
+];
+function readReport(raw) {
+  const { values, message, measuredAt } = JSON.parse(raw);
+  const time = Date.parse(measuredAt);
+  if (
+    !Array.isArray(values) ||
+    values.length !== 6 ||
+    !values.every(Number.isFinite) ||
+    ![0, 5].every((i) => values[i] >= 0 && values[i] <= 100) ||
+    values[2] < 0 ||
+    values[2] > 14 ||
+    values[3] < 0 ||
+    values[4] < 0 ||
+    !values.every((x) => Math.abs(x) < 1e8) ||
+    typeof message !== "string" ||
+    !message.trim() ||
+    message.length > 500 ||
+    typeof measuredAt !== "string" ||
+    !Number.isFinite(time)
+  )
+    throw Error("Hisobot formati noto‘g‘ri");
+  return {
+    values,
+    message: message.trim(),
+    label: "Model hisoboti",
+    note: new Date(time).toLocaleString("uz-UZ") + " · Fayldan olingan natija",
+  };
+}
+function summary(r) {
+  if (r.message) return ["Model tavsiyasi", r.message, 0];
+  if (r === scenarios[0])
+    return [
+      "Tuprog‘im 7,6 °C",
+      "Ildizim yonidagi haroratni yana bir marta o‘lchab ko‘ring.",
+      1,
+    ];
+  if (r.values[0] < 35)
+    return [
+      "Tuprog‘im quruq",
+      "Namlik " +
+        r.values[0] +
+        "%. Sug‘orishdan oldin ildizim atrofini tekshiring.",
+      0,
+    ];
+  if (r.values[5] < 45)
+    return [
+      "Havo quruq",
+      "Namlik " + r.values[5] + "%. Barglarim yonida qayta o‘lchab ko‘ring.",
+      5,
+    ];
+  return [
+    "Namlik barqaror",
+    "Demo bo‘yicha tuproq va havo namligi quyi chegaradan yuqori.",
+    0,
+  ];
+}
+function series(r, i) {
+  if (!scenarios.slice(1).includes(r)) return [];
+  const changes = [
+    [9, 6, 4, 5, 3, 1, 0],
+    [-4, -3, -3, -1, -2, -1, 0],
+    [0.2, 0.1, 0.2, 0.1, 0, -0.1, 0],
+    [-45, -31, -35, -14, -22, -8, 0],
+    [-7100, -6200, -4200, -3300, -2400, -650, 0],
+    [9, 8, 6, 7, 5, 2, 0],
+  ];
+  return changes[i].map((x) => +(r.values[i] + x).toFixed(2));
+}
+function display(r, i) {
+  return (
+    metrics[i][0] +
+    " — " +
+    String(r.values[i]).replace(".", ",") +
+    " " +
+    metrics[i][1]
+  );
+}
+function reply(q, r) {
+  const input = q.toLowerCase();
+  if (/holat|hisobot|hamma/.test(input))
+    return metrics.map((_, i) => display(r, i)).join("\n");
+  if (/model|tavsiya|nima kerak|qanday|salom/.test(input))
+    return summary(r).slice(0, 2).join(". ");
+  const i = [
+    /suv|sug|tuproq nam/,
+    /harorat|issiq|sovuq|temp/,
+    /ph|kislota/,
+    /ec\b|tuz|ozi|g.?it|sho.r|o.tkaz/,
+    /yorug|nur|lux|chiroq/,
+    /havo|nam/,
+  ].findIndex((re) => re.test(input));
+  return i < 0
+    ? "Suv, harorat, pH, EC, yorug‘lik yoki havo namligi haqida so‘rang."
+    : display(r, i) + "\n" + metrics[i][3];
+}
+if (typeof module !== "undefined")
+  module.exports = { metrics, scenarios, readReport, summary, series, reply };

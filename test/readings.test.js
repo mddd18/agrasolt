@@ -1,0 +1,43 @@
+const { test } = require("node:test");
+const assert = require("node:assert/strict");
+const {
+  scenarios,
+  metrics,
+  series,
+  readReport,
+  reply,
+} = require("../docs/readings");
+const example = require("../docs/example.json");
+
+test("Only simulated scenarios have calculated history", () => {
+  const report = readReport(JSON.stringify(example));
+  for (let i = 0; i < 6; i++) {
+    assert.deepEqual(series(report, i), []);
+    assert.deepEqual(series(scenarios[0], i), []);
+    for (const scenario of scenarios.slice(1)) {
+      const samples = series(scenario, i);
+      assert.equal(samples.length, 7);
+      assert.equal(samples.at(-1), scenario.values[i]);
+    }
+  }
+  assert.equal(reply("hisobot", report).split("\n").length, 6);
+  assert.match(reply("tavsiya", report), /Namuna/);
+});
+test("Invalid data cannot replace a report", () => {
+  for (const values of [
+    [],
+    [10, 20, 8, 1, 10, 101],
+    [10, 20, 15, 2, 3, 4],
+    [10, 20, 7, null, 0, 0],
+  ]) {
+    assert.throws(() => readReport(JSON.stringify({ ...example, values })));
+  }
+  assert.throws(() => readReport("broken"));
+});
+for (const scenario of scenarios) {
+  test(scenario.label + " — six questions", () => {
+    ["suv", "harorat", "ph", "EC", "nur", "havo"].forEach((q, i) => {
+      assert.ok(reply(q, scenario).startsWith(metrics[i][0]));
+    });
+  });
+}

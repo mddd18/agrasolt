@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 245 300">
+<defs>
+<linearGradient id="a" x2=".6" y2="1"><stop stop-color="#f3ff9a"/><stop offset=".45" stop-color="#9ddd56"/><stop offset="1" stop-color="#258349"/></linearGradient>
+<linearGradient id="b" x2=".1" y2="1"><stop stop-color="#b2ed77"/><stop offset="1" stop-color="#117354"/></linearGradient>
+<linearGradient id="s"><stop stop-color="#388643"/><stop offset=".65" stop-color="#bbeb67"/><stop offset="1" stop-color="#6cb754"/></linearGradient>
+<radialGradient id="d" cx=".35" cy=".24" r=".8"><stop stop-color="white"/><stop offset=".3" stop-color="#c6ffa0" stop-opacity=".2"/><stop offset=".75" stop-color="#0a614d" stop-opacity=".6"/><stop offset="1" stop-color="#e0fbab"/></radialGradient>
+</defs>
+<circle cx="149" cy="159" r="110" stroke="#cbfbb6" stroke-opacity=".2" fill="#baff89" fill-opacity=".05"/>
+<circle cx="149" cy="159" r="134" stroke="#cbfbb6" stroke-opacity=".13" fill="none"/>
+<path d="M142 310Q114 182 158 93Q101 184 118 310Z" fill="url(#s)"/>
+<path d="M132 161C95 76 169 62 216 14C248 100 201 155 132 161Z" fill="url(#a)"/>
+<path d="M132 161Q194 92 216 14C226 77 221 133 132 161" fill="#227648" opacity=".32"/>
+<path d="M128 176Q141 151 169 112T210 34" stroke="#f1ffbf" stroke-width="2" opacity=".7" fill="none"/>
+<path d="M124 204C40 217 29 160 9 107Q110 109 124 204" fill="url(#a)"/>
+<path d="M10 107Q87 148 124 204C40 214 27 155 10 107" fill="url(#b)"/>
+<path d="M124 205Q94 159 23 116" fill="none" stroke="#dbffaf" stroke-width="2"/>
+<path d="M124 250Q137 169 243 166Q210 257 124 250" fill="url(#a)"/>
+<path d="M124 250Q184 214 243 166Q210 257 124 250" fill="url(#b)"/>
+<path d="M123 253Q188 212 231 176" fill="none" stroke="#cefb9b" stroke-width="2"/>
+<g fill="url(#d)"><circle cx="183" cy="114" r="11"/><circle cx="200" cy="98" r="4"/><circle cx="82" cy="144" r="8"/><circle cx="172" cy="205" r="6"/></g>
+<g fill="#e6ffb8"><path d="M72 37l3 12 11 3-11 3-3 12-3-12-11-3 11-3Z"/><circle cx="45" cy="82" r="2"/><circle cx="217" cy="150" r="3"/></g>
+</svg>

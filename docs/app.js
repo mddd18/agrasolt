@@ -1,68 +1,244 @@
-let s = 0,
-  page = 0;
-const $ = id => document.getElementById(id);
-function series(i) {
-  let n = data[s][i],
-    a = [[5, 4, 3, 2, 3, 1], [8, 6, 7, 4, 2, 3], [-3, -2, -2.2, -1, .4, -.3], [.2, .1, 0, .1, -.1, 0], [-25, -10, -18, 4, -5, 8], [-650, -580, -300, -340, -140, -80], [-8, 6, -4, 3, 9, -3]][i];
-  return [...a.map(x => +(n + x).toFixed(1)), n];
-}
-function graph(i) {
-  let a = series(i),
-    m = Math.min(...a),
-    c = ['#289871', '#368ab8', '#e5913e', '#946bbe', '#377f7a', '#d9a021', '#658941'][i],
-    p = a.map((n, j) => j * 25 + ',' + (33 - 28 * (n - m) / (Math.max(...a) - m))).join(' ');
-  return '<svg viewBox="0 0 150 40" preserveAspectRatio="none"><polygon points="0,40 ' + p + ' 150,40" fill="' + c + '" opacity=".1"/><polyline points="' + p + '" fill="none" stroke="' + c + '" stroke-linejoin="round" stroke-width="2"/></svg>';
-}
-function openMetric(i) {
-  $('title').textContent = names[i];
-  $('detail').innerHTML = '<strong>' + data[s][i] + ' ' + units[i] + '</strong>' + graph(i) + '<section><small>06:00</small><small>12:00</small></section><p>' + answer(['suv', 'nam', 'temp', 'ph', 'ec', 'nur', 'ildiz'][i], s) + '</p>' + series(i).map((x, j) => '<section><small>' + (6 + j) + ':00</small>' + x + ' ' + units[i] + '</section>').join('');
-  $('pop').showModal();
-}
-function say(t, me = false) {
-  let p = document.createElement('p');
-  p.textContent = t;
-  if (me) p.className = 'me';
-  $('log').append(p);
-  p.scrollIntoView({
-    block: 'nearest'
-  });
-}
-function ask(t) {
-  if (!t.trim()) return;
-  say(t, true);
-  say(answer(t, s));
-  $('q').value = '';
-}
-function show(k) {
-  page = k;
-  document.querySelectorAll('nav button').forEach((b, i) => b.className = i === k ? 'on' : '');
-  let v = $('view');
-  window.scrollTo(0, 0);
-  if (k === 1) {
-    v.innerHTML = '<h1>Ko‘chat bilan suhbat</h1><small>Demo • Qoidalar asosidagi javoblar</small><div id="log"></div><div id="chips"></div><form><input id="q" placeholder="Menga savol bering…" maxlength="250"><button>Yuborish</button></form>';
-    say(answer('', s));
-    for (let t of ['Suv kerakmi?', 'Oziqa yetarlimi?', 'Ildiz signali', 'Harorat', 'Yorug‘lik', 'pH']) {
-      let b = document.createElement('button');
-      b.textContent = t;
-      b.onclick = () => ask(t);
-      $('chips').append(b);
-    }
-    document.querySelector('form').onsubmit = e => {
-      e.preventDefault();
-      ask($('q').value);
-    };
-    return;
-  }
-  if (k === 2) {
-    v.innerHTML = '<h1>O‘lchovlar tarixi</h1><small>06:00 – 12:00 • Namunaviy ma’lumot</small>' + Array.from({
-      length: 7
-    }, (_, j) => '<aside><details ' + (!j ? 'open' : '') + '><summary><b>' + (12 - j) + ':00</b>　·　' + series(0)[6 - j] + '% tuproq namligi</summary>' + names.map((n, i) => '<section>' + n + '<b>' + series(i)[6 - j] + ' ' + units[i] + '</b></section>').join('') + '</details></aside>').join('');
-    return;
-  }
-  v.innerHTML = `<article><b>Salom, fermer!</b><p>${answer('', s)}</p><img src="plant.svg" alt=""><button onclick="show(1)">Suhbatlashish　↗</button></article><section><h2>Datchiklar</h2><small>Bugun · 12:00</small></section><main>` + names.map((n, i) => '<button ' + (i === 6 ? 'style="grid-column:span 2"' : '') + ' onclick="openMetric(' + i + ')"><small>' + n + '</small><strong>' + data[s][i] + ' <small>' + units[i] + '</small></strong>' + graph(i) + '</button>').join('') + '</main><aside><small>ESP32 • Simulyatsiya<br>EC birligi taxminiy. Kumush elektrod signali va tarix sun’iy. Demo chegaralari ekinga moslab tekshirilishi kerak.</small></aside>';
-}
-$('mode').onchange = e => {
-  s = e.target.selectedIndex;
-  show(page);
+const $ = (selector) => document.querySelector(selector);
+const paths = {
+  home: "M3 10L12 3L21 10V21H15V14H9V21H3Z",
+  chat: "M21 11a9 9 0 0 1-12 9L3 21l1-6A9 9 0 1 1 21 11M8 11h.1M12 11h.1M16 11h.1",
+  graph: "M4 3V20H22M7 14L11 9L15 12L21 5",
+  list: "M4 6l2 2 4-5M13 6h8M4 15l2 2 4-5M13 15h8",
+  drop: "M12 2Q5 11 5 14a7 7 0 0 0 14 0Q19 11 12 2M9 14q0 3 3 3",
+  temp: "M9 13V5a3 3 0 0 1 6 0v8a5 5 0 1 1-6 0M12 9v8",
+  flask: "M8 3H16M10 3V10L4 19Q3 21 6 21H18Q21 21 20 19L14 10V3M8 14h8",
+  bolt: "M14 2L4 14H11L10 22L20 10H13Z",
+  sun: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1 1M18 18l1 1M5 19l1-1M18 6l1-1",
+  wind: "M3 8H13a3 3 0 1 0-3-3M3 12H19a2 2 0 1 0-2-2M4 16H14a3 3 0 1 1-3 3",
+  arrow: "M6 12H19M13 6l6 6-6 6",
+  down: "M6 9l6 6 6-6",
+  up: "M12 19V5M5 12l7-7 7 7",
 };
-show(0);
+const icon = (id) =>
+  '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="' +
+  paths[id] +
+  '"/></svg>';
+const safe = (value) => {
+  const el = document.createElement("span");
+  el.textContent = value;
+  return el.innerHTML;
+};
+const pages = ["Issiqxona", "Suhbat", "Tahlil", "Kundalik"];
+const modal = $("dialog"),
+  view = $("#view");
+let active = 0,
+  record = scenarios[0],
+  metric = 0,
+  thread = [],
+  tg,
+  timer;
+function connect() {
+  tg = window.Telegram?.WebApp;
+  if (!tg?.initData) return;
+  tg.ready();
+  tg.expand();
+  tg.BackButton?.onClick(() => (modal.open ? modal.close() : go(0)));
+  back();
+}
+function back() {
+  if (!tg?.initData || !tg.BackButton) return;
+  if (active || modal.open) tg.BackButton.show();
+  else tg.BackButton.hide();
+}
+function notify(msg) {
+  $("#toast").textContent = msg;
+  clearTimeout(timer);
+  timer = setTimeout(() => ($("#toast").textContent = ""), 3200);
+}
+function panel(title, html) {
+  $("#heading").textContent = title;
+  $("#detail").innerHTML = html;
+  if (!modal.open) modal.showModal();
+  back();
+}
+modal.onclose = back;
+$("#close").onclick = () => modal.close();
+$("#source").onclick = () => {
+  panel(
+    "Ma’lumot manbasi",
+    scenarios
+      .map(
+        (r, i) =>
+          `<button class="option ${r === record ? "chosen" : ""}" data-sample="${i}"><b>${i ? "Demo · " : ""}${r.label}</b><small>${r.note}</small></button>`,
+      )
+      .join("") +
+      '<label class="upload">Model hisobotini yuklash<input type="file" accept=".json,application/json"></label><small>JSON fayl shu qurilmada o‘qiladi. <a href="example.json" download>Namuna olish</a></small><p role="alert" id="error"></p>',
+  );
+  $("input[type=file]").onchange = async (e) => {
+    const f = e.target.files[0];
+    if (!f) return;
+    try {
+      if (f.size > 20000) throw Error();
+      const report = readReport(await f.text());
+      if (modal.open && e.target.isConnected) select(report);
+    } catch {
+      $("#error").textContent =
+        "JSON mos kelmadi. Namuna faylidagi tartibni tekshiring.";
+      e.target.value = "";
+    }
+  };
+};
+function select(r) {
+  record = r;
+  thread = [];
+  metric = summary(r)[2];
+  modal.close();
+  go(0);
+}
+function home() {
+  const [title, msg] = summary(record);
+  return `<section class="hero"><div class="eyebrow">O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><button class="primary" data-page="1">${icon("chat")} Suhbatlashish</button></section>
+ <div class="row"><h2>O‘lchovlar</h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
+ <div class="grid">${metrics.map(([name, unit, id], i) => `<button data-metric="${i}" class="tile t${i}"><span class="symbol">${icon(id)}</span><span class="arrow">${icon("arrow")}</span><span class="name">${name}</span><strong>${String(record.values[i]).replace(".", ",")} <em>${unit}</em></strong></button>`).join("")}</div>
+ <small>${record.note} ${record.message ? "" : "Tavsiyalar namunaviy."}</small>`;
+}
+function chart() {
+  const a = series(record, metric);
+  if (!a.length)
+    return "<p>Bu hisobotda bitta o‘lchov bor. Soatlik grafikni ko‘rish uchun yuqoridan demo tanlang.</p>";
+  const low = Math.min(...a),
+    high = Math.max(...a);
+  const pts = a.map((n, j) => [
+    20 + j * 43,
+    92 - (65 * (n - low)) / (high - low),
+  ]);
+  const line = pts.map((p) => p.join(",")).join(" ");
+  return `<h3>06:00 – 12:00 · Demo</h3><svg class="chart" viewBox="0 0 300 124" role="img" aria-label="Namunaviy soatlik grafik"><polygon points="20,103 ${line} 278,103" fill="#e3f5de"/><polyline points="${line}" stroke="#1b795e" stroke-width="2.4" fill="none"/>${pts.map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="3" fill="#17644f"/><text x="${x}" y="${y - 10}">${a[j]}</text><text x="${x}" y="119">${String(j + 6).padStart(2, "0")}:00</text>`).join("")}</svg>`;
+}
+function analysis() {
+  return `<h1>Tahlil</h1><select aria-label="Ko‘rsatkich">${metrics.map(([name], i) => `<option ${metric === i ? "selected" : ""}>${name}</option>`).join("")}</select><section class="box"><h2>${display(record, metric)}</h2>${chart()}<hr><h3>Tekshirish uchun</h3><p>${metrics[metric][3]}</p></section><small>${record.note}</small><button class="dark" id="export">6 ta o‘lchovni CSV qilib olish</button>`;
+}
+function chat() {
+  return `<h1>Ko‘chat bilan suhbat</h1><small>${record.label} · O‘lchovlar bo‘yicha tayyor javoblar</small><div id="log" aria-live="polite"></div><div class="chips">${["Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
+}
+function messages() {
+  const log = $("#log");
+  log.innerHTML =
+    "<p>" +
+    safe(summary(record)[1]) +
+    "</p>" +
+    thread
+      .map(
+        ([q, a]) => '<p class="mine">' + safe(q) + "</p><p>" + safe(a) + "</p>",
+      )
+      .join("");
+  log.scrollTop = log.scrollHeight;
+}
+function ask(q) {
+  if (!q.trim()) return;
+  thread.push([q, reply(q, record)]);
+  thread = thread.slice(-30);
+  messages();
+  $("form input").value = "";
+}
+let entries = [];
+try {
+  entries = JSON.parse(localStorage.getItem("agrosalt.notes.v1") || "[]");
+} catch {}
+function journal() {
+  return (
+    `<h1>Kundalik</h1><p>O‘lchovlarni izoh bilan shu qurilmada saqlang.</p><form><input aria-label="Izoh" placeholder="Masalan, qayta o‘lchadim" maxlength="120"><button>Saqlash</button></form>` +
+    entries
+      .map(
+        (entry, i) =>
+          `<section class="box"><small>${safe(entry.date)} · ${safe(entry.label)}</small><h3>${safe(entry.note)}</h3>${entry.lines.map((x) => '<div class="entry">' + safe(x) + "</div>").join("")}<button data-remove="${i}" class="link">Yozuvni o‘chirish</button></section>`,
+      )
+      .join("")
+  );
+}
+function save(next) {
+  entries = next;
+  try {
+    localStorage.setItem("agrosalt.notes.v1", JSON.stringify(entries));
+  } catch {
+    notify("Xotira yopiq. O‘zgarish shu seansda saqlanadi.");
+  }
+  go(3);
+}
+function download() {
+  const rows = metrics.map(([name, u], i) =>
+    [name, record.values[i], u, record.label].join(";"),
+  );
+  const url = URL.createObjectURL(
+    new Blob(
+      ["\uFEFFKo‘rsatkich;Qiymat;Birlik;Manba\r\n" + rows.join("\r\n")],
+      { type: "text/csv;charset=utf-8" },
+    ),
+  );
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = "AgroSalt.csv";
+  document.body.append(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 30000);
+}
+function go(i) {
+  active = i;
+  $("nav").innerHTML = pages
+    .map(
+      (name, j) =>
+        `<button data-page="${j}" ${i === j ? 'aria-current="page"' : ""}>${icon(["home", "chat", "graph", "list"][j])}${name}</button>`,
+    )
+    .join("");
+  $("#source").innerHTML =
+    (scenarios.indexOf(record) > 0 ? "Demo · " : "") +
+    record.label +
+    icon("down");
+  view.innerHTML = [home, chat, analysis, journal][i]();
+  if (i === 1) {
+    messages();
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      ask($("form input").value);
+    };
+  }
+  if (i === 2) {
+    $("select").onchange = (e) => {
+      metric = e.target.selectedIndex;
+      go(2);
+    };
+    $("#export").onclick = download;
+  }
+  if (i === 3)
+    $("form").onsubmit = (e) => {
+      e.preventDefault();
+      save([
+        {
+          date: new Date().toLocaleString("uz-UZ"),
+          label: record.label,
+          note: $("form input").value.trim() || "O‘lchovlar",
+          lines: metrics.map((_, j) => display(record, j)),
+        },
+        ...entries,
+      ]);
+    };
+  back();
+  window.scrollTo(0, 0);
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest("button");
+  if (!b) return;
+  const d = b.dataset;
+  if ("sample" in d) select(scenarios[+d.sample]);
+  if ("metric" in d) {
+    metric = +d.metric;
+    go(2);
+  }
+  if ("page" in d) go(+d.page);
+  if ("ask" in d) ask(b.textContent);
+  if ("remove" in d && confirm("Bu yozuv o‘chirilsinmi?"))
+    save(entries.filter((_, i) => i !== +d.remove));
+});
+select(record);
+if (location.protocol === "https:") {
+  const sdk = document.createElement("script");
+  sdk.src = "https://telegram.org/js/telegram-web-app.js";
+  sdk.onload = connect;
+  document.head.append(sdk);
+}
