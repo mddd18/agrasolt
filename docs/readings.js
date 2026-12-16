@@ -189,37 +189,154 @@ function rootAdvice(r) {
             r.referenceMv +
             " mV. Bir xil sharoitda yana o‘lchang.") +
         " Bu signalning o‘zi suv yoki o‘g‘itga ehtiyojimni aniqlamaydi.";
-  return info + " " + summary(r)[1];
+  return info;
 }
-function reply(q, r) {
-  const input = q.toLowerCase();
-  if (/kumush|ildiz|elektrod|signal/.test(input)) return rootAdvice(r);
-  if (/holat|hisobot|hamma/.test(input))
-    return (
-      metrics.map((_, i) => display(r, i)).join("\n") +
-      (r.silverMv === undefined
-        ? ""
-        : "\nKumush elektrod" +
-          (scenarios.includes(r) ? " (demo)" : "") +
-          " — " +
-          signal(r))
-    );
-  if (/model|tavsiya|nima kerak|nima qil|qanday|salom/.test(input))
-    return greeting(r);
-  const i = [
-    /suv|sug|tuproq nam/,
-    /harorat|issiq|sovuq|temp/,
-    /ph|kislota/,
-    /ec\b|tuz|ozi|g.?it|sho.r|o.tkaz/,
-    /yorug|nur|lux|chiroq/,
-    /havo|nam/,
-  ].findIndex((re) => re.test(input));
-  return i < 0
-    ? "Suv, harorat, pH, EC, yorug‘lik yoki havo namligi haqida so‘rang."
-    : display(r, i) + "\n" + metrics[i][3];
+function topics(q) {
+  const t = q
+    .toLowerCase()
+    .replace(/[‘’ʻʼ`´']/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+  const hits = [];
+  const add = (key) => hits.push(key);
+  if (/hisobot|barcha korsat|hamma (data|olchov|korsat)|barcha malumot/.test(t))
+    return ["report"];
+  if (/kumush|elektrod|signal|\bmv\b/.test(t)) add("silver");
+  if (
+    /suv|sugor|sug ar|sugorish|tupro[qg].{0,9}(nam|quru)|chanqa|tomchila/.test(
+      t,
+    )
+  )
+    add("water");
+  const airTemp = /havo.{0,7}(harorat|temperatur)|havoda necha gradus/.test(t);
+  if (airTemp) add("airTemp");
+  if (
+    (!airTemp || /tupro[qg].{0,8}harorat/.test(t)) &&
+    /harorat|issiq(?!xona)|sovuq|sovq|temperatur|gradus|isitish/.test(t)
+  )
+    add("temp");
+  if (/\bph|kislota|ishqor/.test(t)) add("ph");
+  if (/\bec\b|tuz|shor|otkazuv|sho‘r/.test(t)) add("ec");
+  if (/ogit|oziq|azot|fosfor|kaliy|mineral/.test(t)) add("feed");
+  if (/yorug|nur|lux|lyuks|chiroq|lampa|quyosh/.test(t)) add("light");
+  if (
+    /havo.{0,10}(nam|quru)|barg.{0,10}nam|ventilya|shamollat/.test(t) ||
+    (!airTemp && !hits.includes("water") && /havo|namlik/.test(t))
+  )
+    add("air");
+  if (/sargay|sargayish|dog tush|kasal|solib|solyap|hasharot/.test(t))
+    add("leaf");
+  if (!hits.length && /ildiz|tomir/.test(t)) add("silver");
+  if (
+    !hits.length &&
+    /holat|ahvol|tavsiya|model|nima kerak|nima qil|qandaysan|yaxshi|qalaysan|muammo|yordam kerak/.test(
+      t,
+    )
+  )
+    add("state");
+  if (!hits.length && /salom|assalom/.test(t)) add("hello");
+  return hits;
+}
+function followUp(q) {
+  return (
+    topics(q).length === 0 &&
+    /^(nega|nima uchun|yana|keyin|qancha|qachon|qanday|buni|uni |shuni|unda |batafsil|tushuntir)/i.test(
+      q.trim(),
+    )
+  );
+}
+function reply(q, r, previous = "") {
+  const keys = topics(followUp(q) && previous ? previous : q);
+  const [soil, temp, ph, ec, light, air] = r.values;
+  function answer(key) {
+    switch (key) {
+      case "report":
+        return (
+          metrics.map((_, i) => display(r, i)).join("\n") +
+          (r.silverMv === undefined
+            ? ""
+            : "\nKumush elektrod" +
+              (scenarios.includes(r) ? " (demo)" : "") +
+              " — " +
+              signal(r))
+        );
+      case "silver":
+        return rootAdvice(r);
+      case "water":
+        return (
+          display(r, 0) +
+          "\n" +
+          (soil < 35
+            ? "Ildizim atrofini tekshiring. Tuproq quruq bo‘lsa, tomchilatgich ishlayotganini ko‘ring."
+            : "Avval ildizim yonidagi namlikni boshqa nuqtada ham tekshiring. Bir o‘lchovdan qancha suv kerakligini ayta olmayman.")
+        );
+      case "airTemp":
+        return (
+          "Havo harorati o‘lchanmagan. " + temp + " °C — tuprog‘im harorati."
+        );
+      case "temp":
+        return (
+          display(r, 1) +
+          "\n" +
+          (temp < 12
+            ? "Ildizim yonidagi harorat past ko‘rinyapti. Datchik chuqurligini tekshirib, yana o‘lchang."
+            : "Bu ildizim atrofidagi harorat. Uni ekin turim va o‘sish bosqichimga mos me’yor bilan solishtiring.")
+        );
+      case "ph":
+        return (
+          display(r, 2) +
+          "\n" +
+          (ph < 7
+            ? "Tuprog‘im kislotali tomonda."
+            : ph > 7
+              ? "Tuprog‘im ishqoriy tomonda."
+              : "Tuprog‘im neytral.") +
+          " pH ni o‘zgartirishdan oldin ekin turimga mos oraliqni tekshiring."
+        );
+      case "ec":
+        return (
+          display(r, 3) +
+          "\nTuproqdagi erigan tuzlarni baholash uchun bir xil usulda olingan oldingi EC qiymatim bilan solishtiring."
+        );
+      case "feed":
+        return (
+          "EC qiymatim " +
+          ec +
+          " µS/cm, pH esa " +
+          ph +
+          ". Qaysi oziqa yetishmayotganini bu ikki raqamdan bilib bo‘lmaydi. Oxirgi oziqlantirish va barglarimdagi o‘zgarishlarni tekshiring."
+        );
+      case "light":
+        return (
+          display(r, 4) +
+          "\nYorug‘likni barglarim balandligida o‘lchang. " +
+          light +
+          " lx qaysi vaqtda qayd etilgan? Kunlik yorug‘likni baholash uchun vaqt muhim."
+        );
+      case "air":
+        return (
+          display(r, 5) +
+          "\n" +
+          (air < 45
+            ? "Atrofimdagi havo quruq ko‘rinyapti. Barglarim yonida namlikni qayta o‘lchang."
+            : "Barglarim yonidagi namlikni ertalab va kechqurun solishtiring.")
+        );
+      case "leaf":
+        return "Barglarimdagi o‘zgarish qayerdan boshlandi — pastki barglardami yoki yangi barglardami? Dog‘lar va barg ostini tekshiring. Datchiklarimning o‘zi tashxis uchun yetarli emas.";
+      case "state":
+        return greeting(r);
+      case "hello":
+        return "Salom, fermer! Men sizning ko‘chatingizman. Bugun nimani tekshiramiz?";
+    }
+  }
+  return keys.length
+    ? keys.map(answer).join("\n\n")
+    : "Savolingizni aniqroq tushunishim uchun qaysi ekin va qanday belgi haqida so‘rayotganingizni yozing. Masalan, «Pomidorning pastki barglari sarg‘aydi» deyishingiz mumkin.";
 }
 if (typeof module !== "undefined")
   module.exports = {
+    topics,
+    followUp,
     greeting,
     metrics,
     scenarios,

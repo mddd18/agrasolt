@@ -69,7 +69,8 @@ test("Only readings and question reach Gemini", async (t) => {
     notes: "secretNote",
   });
   assert.equal(r.data.answer, "Test answer");
-  assert.match(body, /663/);
+  assert.match(body, /71/);
+  assert.doesNotMatch(body, /663|7\.6/);
   assert.doesNotMatch(body, /secretNote|HiddenName|fake-key|testtoken/);
   assert.match(await respond(9, "suv?"), /Test answer/);
 });
@@ -88,4 +89,16 @@ test("Per-user window resets", () => {
   for (let i = 0; i < 6; i++) assert.ok(allow(404, 1000));
   assert.ok(!allow(404, 1001));
   assert.ok(allow(404, 62000));
+});
+test("Repeated provider output on unrelated questions falls back to the topic", async (t) => {
+  process.env.GEMINI_API_KEY = "fake";
+  t.mock.method(global, "fetch", async () =>
+    Response.json({
+      candidates: [
+        { finishReason: "STOP", content: { parts: [{ text: "Same reply" }] } },
+      ],
+    }),
+  );
+  assert.match(await respond(667, "Suv kerakmi?"), /Same reply/);
+  assert.match(await respond(667, "Yorug‘lik qanday?"), /746/);
 });

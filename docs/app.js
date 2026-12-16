@@ -191,7 +191,7 @@ async function ask(q) {
   const last = thread.at(-1);
   const row = [
     q,
-    ai ? "Javob tayyorlanmoqda…" : reply(q, record),
+    ai ? "Javob tayyorlanmoqda…" : reply(q, record, last?.[0]),
     ai ? "Kutilmoqda" : "Tayyor javob",
   ];
   thread.push(row);
@@ -204,18 +204,29 @@ async function ask(q) {
   try {
     const { answer } = await requestAI({
       question: q,
-      previous: last?.[2] === "AgroSalt" ? last[0] : "",
+      previous: followUp(q) && last?.[2] === "AgroSalt" ? last[0] : "",
       scenario,
       values: scenario === -1 ? r.values : undefined,
       silverMv: r.silverMv,
       referenceMv: r.referenceMv,
     });
     if (!answer) throw Error();
-    row[1] = answer;
-    row[2] = "AgroSalt";
+    if (
+      last &&
+      last[0] !== q &&
+      last[1] === answer &&
+      topics(q).length &&
+      topics(q).join() !== topics(last[0]).join()
+    ) {
+      row[1] = reply(q, r);
+      row[2] = "Tayyor javob";
+    } else {
+      row[1] = answer;
+      row[2] = "AgroSalt";
+    }
   } catch {
-    row[1] = reply(q, r);
-    row[2] = "Aloqa vaqtincha uzildi · Tayyor javob";
+    row[1] = reply(q, r, last?.[0]);
+    row[2] = "AI javobi olinmadi · Tayyor javob";
   }
   if (active === 1 && thread.includes(row)) messages();
 }

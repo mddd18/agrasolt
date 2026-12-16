@@ -63,3 +63,26 @@ test("Plant announces the matching issue or a healthy demo", () => {
   );
   assert.equal(signal(readReport(JSON.stringify(example))), "Signal olinmagan");
 });
+test("Specific questions take priority over generic words", () => {
+  const prompts = [
+    "pH qanday?",
+    "Havo namligi qanday?",
+    "Qanday o‘g‘it kerak?",
+    "Yorug‘lik qanday?",
+    "Suv kerakmi?",
+    "Harorat qanday?",
+    "Ildizim qanday?",
+    "Nima qilay?",
+    "Hisobot",
+  ];
+  for (const r of scenarios) {
+    const replies = prompts.map((q) => reply(q, r));
+    assert.equal(new Set(replies).size, 9);
+    assert.match(replies[0], /pH/);
+    assert.match(replies[1], /Havo namligi/);
+    assert.match(replies[2], /oziqa/);
+    assert.match(replies[3], /lx/);
+    assert.match(reply("Nega?", r, "Suv kerakmi?"), /Tuproq namligi/);
+    assert.match(reply("Havo harorati qanday?", r), /o‘lchanmagan/);
+  }
+});
