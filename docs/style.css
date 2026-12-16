@@ -680,3 +680,26 @@ nav [aria-current] {
       center;
   }
 }
+#rootSignal {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  gap: 13px;
+  margin-top: 12px;
+  font-size: 13px;
+  color: var(--soft);
+}
+#rootSignal b {
+  display: block;
+  font-size: 16px;
+  color: var(--ink);
+  margin-top: 2px;
+}
+#rootSignal .symbol {
+  background: #e5eeef;
+  color: #395866;
+  flex-shrink: 0;
+}
+#rootSignal > svg {
+  margin-left: auto;
+}

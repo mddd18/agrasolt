@@ -55,6 +55,8 @@ module.exports = async function handler(req, res) {
       reading = readReport(
         JSON.stringify({
           values,
+          silverMv: req.body.silverMv,
+          referenceMv: req.body.referenceMv,
           measuredAt: new Date().toISOString(),
           message: "Import",
         }),
@@ -74,6 +76,8 @@ module.exports = async function handler(req, res) {
         ? "Prototip"
         : "Demo",
     previous,
+    reading.silverMv,
+    reading.referenceMv,
   );
   if (!answer) return fail(503);
   return res.status(200).json({ answer });

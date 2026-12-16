@@ -36,7 +36,7 @@ function connect() {
   tg = window.Telegram?.WebApp;
   if (!tg?.initData) return;
   tg.ready();
-  if (active === 1) showMode();
+
   tg.expand();
   tg.BackButton?.onClick(() => (modal.open ? modal.close() : go(0)));
   back();
@@ -68,7 +68,7 @@ $("#source").onclick = () => {
           `<button class="option ${r === record ? "chosen" : ""}" data-sample="${i}"><b>${i ? "Demo · " : ""}${r.label}</b><small>${r.note}</small></button>`,
       )
       .join("") +
-      '<label class="upload">Model hisobotini yuklash<input type="file" accept=".json,application/json"></label><small>JSON fayl shu qurilmada o‘qiladi. <a href="example.json" download>Namuna olish</a></small><p role="alert" id="error"></p>',
+      '<label class="upload">Model hisobotini yuklash<input type="file" accept=".json,application/json"></label><small>JSON fayl shu qurilmada o‘qiladi. Telegram orqali savol bersangiz, savol, oldingi savol va tanlangan o‘lchovlar Google’ga yuboriladi. <a href="example.json" download>Namuna olish</a></small><p role="alert" id="error"></p>',
   );
   $("input[type=file]").onchange = async (e) => {
     const f = e.target.files[0];
@@ -97,6 +97,7 @@ function home() {
   return `<section class="hero"><div class="eyebrow"><i></i> O‘SIMLIKNING OVOZI</div><h1>${title}</h1><p>${safe(msg)}</p><button class="primary" data-page="1">${icon("chat")} Suhbatlashish ${icon("arrow")}</button></section>
  <div class="row"><h2>O‘lchovlar <sup>6</sup></h2><button class="link" data-page="2">Tahlil ${icon("arrow")}</button></div>
  <div class="grid">${metrics.map(([name, unit, id], i) => `<button data-metric="${i}" class="tile t${i}"><span class="symbol">${icon(id)}</span><span class="arrow">${icon("arrow")}</span><span class="name">${name}</span><strong>${String(record.values[i]).replace(".", ",")} <em>${unit}</em></strong></button>`).join("")}</div>
+ <button id="rootSignal" class="tile"><span class="symbol">${icon("bolt")}</span><span>Kumush elektrod · ${record.label}<b>${signal(record)}</b></span>${icon("arrow")}</button>
  <small>${record.note} ${record.message ? "" : "Tavsiyalar namunaviy."}</small>`;
 }
 function chart() {
@@ -113,10 +114,10 @@ function chart() {
   return `<h3>06:00 – 12:00 · Demo</h3><svg class="chart" viewBox="0 0 300 124" role="img" aria-label="Namunaviy soatlik grafik"><polygon points="20,103 ${line} 278,103" fill="#e3f5de"/><polyline points="${line}" stroke="#1b795e" stroke-width="2.4" fill="none"/>${pts.map(([x, y], j) => `<circle cx="${x}" cy="${y}" r="3" fill="#17644f"/><text x="${x}" y="${y - 10}">${a[j]}</text><text x="${x}" y="119">${String(j + 6).padStart(2, "0")}:00</text>`).join("")}</svg>`;
 }
 function analysis() {
-  return `<h1>Tahlil</h1><select aria-label="Ko‘rsatkich">${metrics.map(([name], i) => `<option ${metric === i ? "selected" : ""}>${name}</option>`).join("")}</select><section class="box"><h2>${display(record, metric)}</h2>${chart()}<hr><h3>Tekshirish uchun</h3><p>${metrics[metric][3]}</p></section><small>${record.note}</small><button class="dark" id="export">6 ta o‘lchovni CSV qilib olish</button>`;
+  return `<h1>Tahlil</h1><select aria-label="Ko‘rsatkich">${metrics.map(([name], i) => `<option ${metric === i ? "selected" : ""}>${name}</option>`).join("")}</select><section class="box"><h2>${display(record, metric)}</h2>${chart()}<hr><h3>Tekshirish uchun</h3><p>${metrics[metric][3]}</p></section><small>${record.note}</small><button class="dark" id="export">O‘lchovlarni CSV qilib olish</button>`;
 }
 function chat() {
-  return `<h1>Ko‘chat bilan suhbat</h1><div id="mode"></div><div id="log" aria-live="polite"></div><div class="chips">${["Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
+  return `<h1>Ko‘chat bilan suhbat</h1><div id="log" aria-live="polite"></div><div class="chips">${["Nima qilay?", "Ildizim qanday?", "Suv kerakmi?", "Harorat", "O‘g‘it kerakmi?", "Havo namligi", "Yorug‘lik", "pH", "Hisobot"].map((q) => "<button data-ask>" + q + "</button>").join("")}</div><form><input required maxlength="240" placeholder="Savol yozing…" aria-label="Savol"><button aria-label="Yuborish">${icon("up")}</button></form>`;
 }
 
 async function requestAI(data) {
@@ -128,12 +129,6 @@ async function requestAI(data) {
   });
   if (!res.ok) throw Error("unavailable");
   return res.json();
-}
-function showMode() {
-  const note = tg?.initData
-    ? "Savol, oldingi savol va 6 ta o‘lchov Google’ga yuboriladi. Shaxsiy ma’lumot kiritmang."
-    : "Tayyor javoblar";
-  $("#mode").innerHTML = "<small>" + record.label + " · " + note + "</small>";
 }
 function messages() {
   const log = $("#log");
@@ -154,6 +149,36 @@ function messages() {
       )
       .join("");
   log.scrollTop = log.scrollHeight;
+  if (window.speechSynthesis && window.SpeechSynthesisUtterance) {
+    let listen = $("#listen");
+    if (!listen) {
+      listen = document.createElement("button");
+      listen.id = "listen";
+      listen.className = "link";
+      listen.textContent = "▷ Javobni tinglash";
+      log.after(listen);
+    }
+    listen.disabled = thread.at(-1)?.[2] === "Kutilmoqda";
+    listen.onclick = () => {
+      const synth = window.speechSynthesis;
+      if (synth.speaking) {
+        synth.cancel();
+        listen.textContent = "▷ Javobni tinglash";
+        return;
+      }
+      const voice = synth.getVoices().find((v) => /^uz(-|$)/i.test(v.lang));
+      if (!voice) return notify("Qurilmada o‘zbekcha ovoz topilmadi.");
+      const speech = new SpeechSynthesisUtterance(
+        thread.at(-1)?.[1] || summary(record)[1],
+      );
+      speech.voice = voice;
+      speech.lang = voice.lang;
+      speech.onend = speech.onerror = () =>
+        (listen.textContent = "▷ Javobni tinglash");
+      listen.textContent = "■ To‘xtatish";
+      synth.speak(speech);
+    };
+  }
 }
 async function ask(q) {
   if (!q.trim() || thread.at(-1)?.[2] === "Kutilmoqda") return;
@@ -177,6 +202,8 @@ async function ask(q) {
       previous: last?.[2] === "AgroSalt" ? last[0] : "",
       scenario,
       values: scenario === -1 ? r.values : undefined,
+      silverMv: r.silverMv,
+      referenceMv: r.referenceMv,
     });
     if (!answer) throw Error();
     row[1] = answer;
@@ -215,6 +242,12 @@ function download() {
   const rows = metrics.map(([name, u], i) =>
     [name, record.values[i], u, record.label].join(";"),
   );
+  if (record.silverMv !== undefined)
+    rows.push(
+      ["Kumush elektrod", record.silverMv, "mV", record.label].join(";"),
+    );
+  if (record.referenceMv !== undefined)
+    rows.push(["Tayanch", record.referenceMv, "mV", record.label].join(";"));
   const url = URL.createObjectURL(
     new Blob(
       ["\uFEFFKo‘rsatkich;Qiymat;Birlik;Manba\r\n" + rows.join("\r\n")],
@@ -230,6 +263,7 @@ function download() {
   setTimeout(() => URL.revokeObjectURL(url), 30000);
 }
 function go(i) {
+  if (active === 1) window.speechSynthesis?.cancel();
   active = i;
   $("nav").innerHTML = pages
     .map(
@@ -242,8 +276,15 @@ function go(i) {
     record.label +
     icon("down");
   view.innerHTML = [home, chat, analysis, journal][i]();
+  if (i === 0)
+    $("#rootSignal").onclick = () =>
+      panel(
+        "Ildiz signali",
+        "<p>" +
+          safe(rootAdvice(record)) +
+          '</p><button class="dark" id="askRoot">Ko‘chatdan so‘rash</button>',
+      );
   if (i === 1) {
-    showMode();
     messages();
     $("form").onsubmit = (e) => {
       e.preventDefault();
@@ -265,7 +306,9 @@ function go(i) {
           date: new Date().toLocaleString("uz-UZ"),
           label: record.label,
           note: $("form input").value.trim() || "O‘lchovlar",
-          lines: metrics.map((_, j) => display(record, j)),
+          lines: metrics
+            .map((_, j) => display(record, j))
+            .concat("Kumush elektrod — " + signal(record)),
         },
         ...entries,
       ]);
@@ -276,6 +319,14 @@ function go(i) {
 document.addEventListener("click", (e) => {
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.id === "askRoot") {
+    modal.close();
+    go(1);
+    ask(
+      "Ildizingdagi kumush elektrod va boshqa o‘lchovlarga qarab hozir nima qilay?",
+    );
+    return;
+  }
   const d = b.dataset;
   if ("sample" in d) select(scenarios[+d.sample]);
   if ("metric" in d) {

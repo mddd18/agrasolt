@@ -27,6 +27,7 @@ async function run() {
     ["Havo namligi", "Harorat"],
     ["pH", "EC", "Yorug‘lik"],
     ["Yorug‘lik", "Nima kerak?"],
+    ["Ildiz signali"],
   ];
   while (true)
     try {

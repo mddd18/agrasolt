@@ -41,3 +41,15 @@ for (const scenario of scenarios) {
     });
   });
 }
+test("Silver readings remain optional and require numeric input", () => {
+  const parse = (fields) =>
+    readReport(JSON.stringify({ ...example, ...fields }));
+  assert.match(reply("kumush", parse({})), /kelmadi/);
+  assert.match(
+    reply("ildiz", parse({ silverMv: 124, referenceMv: 118 })),
+    /\+6 mV/,
+  );
+  assert.match(reply("ildiz", parse({ silverMv: 0, referenceMv: 5 })), /-5 mV/);
+  assert.throws(() => parse({ silverMv: "124" }));
+  assert.throws(() => parse({ referenceMv: 10 }));
+});

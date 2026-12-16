@@ -40,6 +40,8 @@ const scenarios = [
   },
   {
     label: "Quruq tuproq",
+    silverMv: 124,
+    referenceMv: 118,
     values: [24, 20, 6.1, 710, 8300, 55],
     note: "Sug‘orishdan oldin ildiz atrofini tekshirish mashqi.",
   },
@@ -55,9 +57,15 @@ const scenarios = [
   },
 ];
 function readReport(raw) {
-  const { values, message, measuredAt } = JSON.parse(raw);
+  const { values, message, measuredAt, silverMv, referenceMv } =
+    JSON.parse(raw);
   const time = Date.parse(measuredAt);
   if (
+    (silverMv !== undefined && !Number.isFinite(silverMv)) ||
+    (referenceMv !== undefined &&
+      (!Number.isFinite(referenceMv) ||
+        silverMv === undefined ||
+        !Number.isFinite(silverMv - referenceMv))) ||
     !Array.isArray(values) ||
     values.length !== 6 ||
     !values.every(Number.isFinite) ||
@@ -76,6 +84,8 @@ function readReport(raw) {
     throw Error("Hisobot formati noto‘g‘ri");
   return {
     values,
+    silverMv,
+    referenceMv,
     message: message.trim(),
     label: "Model hisoboti",
     note: new Date(time).toLocaleString("uz-UZ") + " · Fayldan olingan natija",
@@ -130,11 +140,41 @@ function display(r, i) {
     metrics[i][1]
   );
 }
+function signal(r) {
+  if (r.silverMv === undefined) return "Signal olinmagan";
+  const diff = r.silverMv - r.referenceMv;
+  return (
+    r.silverMv +
+    " mV" +
+    (r.referenceMv === undefined
+      ? ""
+      : " · farq " + (diff > 0 ? "+" : "") + Number(diff.toFixed(3)) + " mV")
+  );
+}
+function rootAdvice(r) {
+  const info =
+    r.silverMv === undefined
+      ? "Ildizimdan hali signal kelmadi. Kumush elektrod ulanishini tekshiring."
+      : "Ildizimdagi kumush elektrod " +
+        signal(r) +
+        ". " +
+        (r.referenceMv === undefined
+          ? "Taqqoslash uchun tayanch qiymat kerak."
+          : "Tayanch qiymat " +
+            r.referenceMv +
+            " mV. Bir xil sharoitda yana o‘lchang.") +
+        " Bu signalning o‘zi suv yoki o‘g‘itga ehtiyojimni aniqlamaydi.";
+  return info + " " + summary(r)[1];
+}
 function reply(q, r) {
   const input = q.toLowerCase();
+  if (/kumush|ildiz|elektrod|signal/.test(input)) return rootAdvice(r);
   if (/holat|hisobot|hamma/.test(input))
-    return metrics.map((_, i) => display(r, i)).join("\n");
-  if (/model|tavsiya|nima kerak|qanday|salom/.test(input))
+    return (
+      metrics.map((_, i) => display(r, i)).join("\n") +
+      (r.silverMv === undefined ? "" : "\nKumush elektrod — " + signal(r))
+    );
+  if (/model|tavsiya|nima kerak|nima qil|qanday|salom/.test(input))
     return summary(r).slice(0, 2).join(". ");
   const i = [
     /suv|sug|tuproq nam/,
@@ -149,4 +189,12 @@ function reply(q, r) {
     : display(r, i) + "\n" + metrics[i][3];
 }
 if (typeof module !== "undefined")
-  module.exports = { metrics, scenarios, readReport, summary, series, reply };
+  module.exports = {
+    metrics,
+    scenarios,
+    readReport,
+    summary,
+    series,
+    reply,
+    signal,
+  };

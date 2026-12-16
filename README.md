@@ -39,3 +39,9 @@ Asosiy kartada import qilingan tavsiya o‘z holicha ko‘rinadi. Suhbat tayyor 
 4. Alohida Node.js bot jarayonining muhitiga ham `GEMINI_API_KEY` ni kiriting. Yangilangan kod bilan botni qayta ishga tushiring. Telegramda savolni bevosita yozing. Eski /ai buyrug‘i ham ishlaydi. Vercel faqat veb-ilova va /api/chat xizmatini ishlatadi.
 
 Telegramda savol yozilganda Google’ga savol, oltita o‘lchov, manba turi va Mini App’da oldingi Gemini savoli yuboriladi. Telegram imzosi serverda tekshiriladi. Profil va kundalik Google’ga yuborilmaydi. Bir jarayonda daqiqasiga foydalanuvchi uchun 6 ta, umumiy 60 ta so‘rov chegarasi bor. Bir nechta server nusxasi bo‘lsa bu global limit emas. Gemini jamoaning sensor modelidan alohida, natijalari maslahat uchun.
+
+## Kumush elektrod
+
+JSON hisobotining asosiy obyektiga ixtiyoriy `silverMv` va `referenceMv` sonlarini millivoltda qo‘shish mumkin. Ikkinchisi bir xil sharoitda olingan tayanch qiymat. Asosiy oltita qiymatning tartibi o‘zgarmaydi. Farq o‘lchovdan tayanchni ayirish orqali hisoblanadi. Demo uchun **Quruq tuproq** ni tanlang. Bu rejimdagi 124 mV va 118 mV sun’iy qiymatlar. Kalibrlashsiz signal suv yoki oziqa ehtiyojini aniqlamaydi.
+
+Mini App savol bilan birga mavjud signal va tayanchni ham yuboradi. Mustaqil botda faqat taqdimot o‘lchovlari bor. Ovozli o‘qish uchun qurilmada o‘zbekcha nutq sintezi kerak.
